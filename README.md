@@ -1,14 +1,10 @@
 # Pi-door
 
-A tiny macOS menu bar app for your Pi-hole. The menu bar shows the Pi-hole logo in monochrome,
-with a slash through it while blocking is off.
+A tiny macOS menu bar app for your Pi-hole. 
 
-- Status (green = active, red = inactive) with an on/off switch right in the menu
 - Total queries, queries blocked, percentage blocked, domains on blocklists
 - The Pi-hole device's CPU usage, memory usage and temperature (v6)
-- Choose what switching off does: until switched back on, or for 5 min / 30 min / 1 hour
 - One or more Pi-holes (Pi-hole v6, and v5's legacy API)
-- No Dock icon. It only shows in the Dock while Settings is open
 - Passwords stay in your keychain. v6 logs in once and reuses the session, and logs out on quit
 
 Not affiliated with the Pi-hole project. Inspired by [Phi](https://github.com/ziyagenc/phi) for GNOME.
@@ -32,11 +28,11 @@ or `192.168.1.2`) and your web interface password. If you use 2FA, create an app
 Pi-hole admin page under Settings → Web interface / API. To get back to Settings later, use the
 menu's **Settings…** item or just open Pi-door again from Finder/Spotlight.
 
-## Resource use
+## Resource usage
 
-It's idle almost all the time. It sends one small status request per Pi-hole per minute (you can
+Idle almost all the time. Sends one small status request per Pi-hole per minute (you can
 change the interval), fetches stats only when you open the menu (two extra requests), stops checking while the Mac
-sleeps, and builds the Settings window only while it's open. It uses roughly 25 MB of memory.
+sleeps, and builds the Settings window only while it's open. Uses around 25MB of memory.
 
 ## Tests
 
