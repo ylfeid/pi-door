@@ -62,13 +62,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         iconState = state
         button.image = MenuBarIcon.image(slashed: state == .disabled)
         button.appearsDisabled = !(state == .enabled || state == .disabled)
-        button.toolTip = switch state {
-        case .enabled: "Pi-door: blocking active"
-        case .disabled: "Pi-door: blocking inactive"
-        case .error: "Pi-door: can't reach Pi-hole"
-        case .unknown: "Pi-door: checking…"
-        case .notConfigured: "Pi-door: not set up"
-        }
     }
 
     func menuWillOpen(_ menu: NSMenu) {
