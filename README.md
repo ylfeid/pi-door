@@ -1,6 +1,8 @@
 # Pi-door
 
-A tiny macOS menu bar app for your Pi-hole. 
+A tiny macOS menu bar app for your Pi-hole.
+
+<img src="docs/menu.png" width="300" alt="Pi-door menu: status with on/off switch, query stats, CPU, memory and temperature">
 
 - Total queries, queries blocked, percentage blocked, domains on blocklists
 - The Pi-hole device's CPU usage, memory usage and temperature (v6)
