@@ -19,6 +19,7 @@ Requires macOS 14+ and Xcode (or the Swift toolchain).
 ```bash
 ./build.sh            # builds build/Pi-door.app
 ./build.sh --install  # also copies it to /Applications and opens it
+./build.sh --release  # universal build, zipped for a GitHub release
 ```
 
 The build is signed with your Apple Development identity if you have one (so the keychain
