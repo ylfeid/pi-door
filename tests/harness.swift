@@ -60,6 +60,11 @@ func lines(_ menu: NSMenu) -> [String] {
         catch { check("v5 bad token -> \(error.localizedDescription)", true) }
     } catch { check("v5 flow: \(error)", false) }
 
+    func iface(_ name: String, _ ip: String) -> [String: Any] { ["name": name, "addresses": [["address": ip]]] }
+    check("tailscale IP: named interface wins", PiholeClient.findTailscaleIP(in: [iface("wan0", "100.70.0.1"), iface("tailscale0", "100.94.0.1")]) == "100.94.0.1")
+    check("tailscale IP: found by range", PiholeClient.findTailscaleIP(in: [iface("eth0", "10.0.0.2"), iface("utun3", "100.127.0.1")]) == "100.127.0.1")
+    check("tailscale IP: none", PiholeClient.findTailscaleIP(in: [iface("eth0", "100.128.0.1"), iface("lo", "127.0.0.1")]) == nil)
+
     var dead = PiholeConfig(); dead.address = "127.0.0.1:1"
     do { _ = try await PiholeClient(config: dead, password: "").blocking() } catch { print("     unreachable -> \(error.localizedDescription)") }
 }
@@ -158,12 +163,13 @@ MainActor.assumeIsolated {
         d.menuWillOpen(d.menu); await sleep(1)
         let menu1 = lines(d.menu)
         menu1.forEach { print("     " + $0) }
-        check("menu order", menu1.count == 13 && menu1[0].hasPrefix("● Status: active")
-              && menu1[2].hasPrefix("Total queries") && menu1[3].hasPrefix("Queries blocked")
-              && menu1[4].hasPrefix("Percentage blocked") && menu1[5].hasPrefix("Domains on blocklists")
-              && menu1[7].hasPrefix("CPU usage") && menu1[8].hasPrefix("Memory usage") && menu1[9].hasPrefix("Temperature")
-              && menu1[11] == "Settings…" && menu1[12] == "Quit")
-        check("temperature from sensor list fallback", menu1[9].contains("52"))
+        let labels = menu1.map { $0.components(separatedBy: "  …  ")[0] }
+        check("menu order", labels[0].hasPrefix("● Status: active") && Array(labels.dropFirst()) == [
+            "────", "IP: 100.100.1.2",
+            "────", "Total queries", "Queries blocked", "Percentage blocked", "Domains on blocklists",
+            "────", "CPU usage", "Memory usage", "Temperature",
+            "────", "Settings…", "Quit"])
+        check("temperature from sensor list fallback", menu1.contains { $0.hasPrefix("Temperature") && $0.contains("52") })
         renderMenuMock(d, to: out + "/menu-active.png")
 
         d.menuWillOpen(d.menu); await sleep(0.5)

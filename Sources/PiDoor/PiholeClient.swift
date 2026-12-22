@@ -49,6 +49,7 @@ final class PiholeClient {
         case .v6:
             async let paddReq = v6("GET", "api/padd")
             async let systemReq = v6("GET", "api/info/system")
+            async let tailscaleReq = tailscaleIP()
             let padd = try await paddReq
             let system = try? await systemReq
             guard let q = padd["queries"] as? [String: Any] else { throw PiholeError.badResponse }
@@ -58,6 +59,7 @@ final class PiholeClient {
                                   domainsOnList: int(padd["gravity_size"]))
 
             var info = SystemInfo()
+            info.tailscaleIP = await tailscaleReq
             if let sensors = padd["sensors"] as? [String: Any] {
                 info.temperature = (sensors["cpu_temp"] as? NSNumber)?.doubleValue
                 info.temperatureUnit = sensors["unit"] as? String ?? "C"
@@ -105,6 +107,29 @@ final class PiholeClient {
         _ = try? await session.data(for: req)
         self.sid = nil
         authed = false
+    }
+
+    private var cachedTailscaleIP: String?
+
+    private func tailscaleIP() async -> String? {
+        if let cachedTailscaleIP { return cachedTailscaleIP }
+        guard let json = try? await v6("GET", "api/network/interfaces"),
+              let interfaces = json["interfaces"] as? [[String: Any]] else { return nil }
+        cachedTailscaleIP = Self.findTailscaleIP(in: interfaces)
+        return cachedTailscaleIP
+    }
+
+    static func findTailscaleIP(in interfaces: [[String: Any]]) -> String? {
+        func address(of interface: [String: Any]) -> String? {
+            (interface["addresses"] as? [[String: Any]] ?? [])
+                .compactMap { ($0["local"] ?? $0["address"]) as? String }
+                .first {
+                    let parts = $0.split(separator: ".").compactMap { Int($0) }
+                    return parts.count == 4 && parts[0] == 100 && (64...127).contains(parts[1])
+                }
+        }
+        let named = interfaces.filter { ($0["name"] as? String)?.hasPrefix("tailscale") == true }
+        return (named + interfaces).lazy.compactMap(address).first
     }
 
     private var hasSensorList: Bool?

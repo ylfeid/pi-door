@@ -160,7 +160,7 @@ final class StatRowView: NSView {
         ])
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
-        setAccessibilityLabel("\(label): \(value)")
+        setAccessibilityLabel(value.isEmpty ? label : "\(label): \(value)")
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -181,7 +181,7 @@ final class ActionItem: NSMenuItem {
 }
 
 extension NSMenuItem {
-    static func stat(_ label: String, _ value: String) -> NSMenuItem {
+    static func stat(_ label: String, _ value: String = "") -> NSMenuItem {
         let item = NSMenuItem()
         item.view = StatRowView(label, value)
         return item

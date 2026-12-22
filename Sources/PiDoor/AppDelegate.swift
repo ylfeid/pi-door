@@ -114,13 +114,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         menu.addItem(rowItem)
 
         let sum = s?.error == nil ? s?.summary : nil
+        let sys = s?.error == nil ? s?.system : nil
+        menu.addItem(.separator())
+        menu.addItem(.stat("IP: \(sys?.tailscaleIP ?? "—")"))
+
         menu.addItem(.separator())
         menu.addItem(.stat("Total queries", sum.map { $0.queries.formatted() } ?? "—"))
         menu.addItem(.stat("Queries blocked", sum.map { $0.blocked.formatted() } ?? "—"))
         menu.addItem(.stat("Percentage blocked", sum.map { percent($0.percentBlocked) } ?? "—"))
         menu.addItem(.stat("Domains on blocklists", sum.map { $0.domainsOnList.formatted() } ?? "—"))
 
-        let sys = s?.error == nil ? s?.system : nil
         menu.addItem(.separator())
         menu.addItem(.stat("CPU usage", sys?.cpuPercent.map(percent) ?? "—"))
         menu.addItem(.stat("Memory usage", sys?.memoryPercent.map(percent) ?? "—"))

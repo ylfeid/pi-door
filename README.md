@@ -6,6 +6,7 @@ A tiny macOS menu bar app for your Pi-hole.
 
 - Total queries, queries blocked, percentage blocked, domains on blocklists
 - The Pi-hole device's CPU usage, memory usage and temperature (v6)
+- The Pi-hole server's Tailscale IP address (v6)
 - One or more Pi-holes (Pi-hole v6, and v5's legacy API)
 - Passwords stay in your keychain. v6 logs in once and reuses the session, and logs out on quit
 
