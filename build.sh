@@ -1,4 +1,6 @@
 #!/bin/bash
+# Copyright © 2026 Kron Kastrati
+# SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -18,7 +20,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Pi-door"
 strip -x "$APP/Contents/MacOS/Pi-door"
-cp Resources/AppIcon.icns Resources/Assets.car Resources/pihole-logo.svg Resources/pihole-logo-LICENSE.txt LICENSE "$APP/Contents/Resources/"
+cp Resources/AppIcon.icns Resources/Assets.car Resources/pihole-logo.svg Resources/pihole-logo.svg.license Resources/pihole-logo-LICENSE.txt LICENSE "$APP/Contents/Resources/"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" Resources/Info.plist > "$APP/Contents/Info.plist"
 
 IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \

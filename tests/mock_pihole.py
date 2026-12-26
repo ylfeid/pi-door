@@ -1,3 +1,6 @@
+# Copyright © 2026 Kron Kastrati
+# SPDX-License-Identifier: GPL-3.0-only
+
 import json, sys, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 OPEN = "--open" in sys.argv
