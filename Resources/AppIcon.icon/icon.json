@@ -1,0 +1,54 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:1.0,1.0,1.0,1.0",
+      "srgb:0.93,0.93,0.94,1.0"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "leaves.png",
+          "name": "leaves",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "door.png",
+          "name": "door",
+          "glass": true
+        },
+        {
+          "image-name": "berry.png",
+          "name": "berry",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
