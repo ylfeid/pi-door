@@ -26,11 +26,6 @@
     {
       "layers": [
         {
-          "image-name": "door.png",
-          "name": "door",
-          "glass": true
-        },
-        {
           "image-name": "berry.png",
           "name": "berry",
           "glass": true
