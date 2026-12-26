@@ -2,7 +2,7 @@
 
 A tiny macOS menu bar app for your Pi-hole.
 
-<img src="docs/menu.png" width="300" alt="Pi-door menu: status with on/off switch, disable blocking, query stats, CPU, memory and temperature">
+<img src="docs/menu.png" width="500" alt="Pi-door in the menu bar with its menu open: status with on/off switch, query stats, CPU, memory and temperature, and the Disable blocking choices">
 
 - Total queries, queries blocked, percentage blocked, domains on blocklists
 - The Pi-hole device's CPU usage, memory usage and temperature (v6)
@@ -72,9 +72,10 @@ Runs the API client and the menu against local mock Pi-holes.
 
 ## License
 
-Copyright © 2026 ylfeid. Pi-door is free software under the [GNU General Public License v3.0](LICENSE).
+Copyright © 2026 Kron Kastrati. Pi-door is free software under the [GNU General Public License v3.0](LICENSE).
 
-The exception is `Resources/pihole-logo.svg`, which isn't covered by it. That's `img/logo-bw.svg` from the
-[Pi-hole web interface](https://github.com/pi-hole/web), © Pi-hole, LLC, unmodified and under the
-[EUPL](Resources/pihole-logo-LICENSE.txt). Pi-door uses it only to show the status of your Pi-hole.
+This license does not apply to `Resources/pihole-logo.svg`, which is © Pi-hole, LLC and licensed under the
+[EUPL](Resources/pihole-logo-LICENSE.txt). It is an unmodified copy of `img/logo-bw.svg` from the
+[Pi-hole web interface](https://github.com/pi-hole/web), used solely to indicate Pi-hole's status.
+
 Pi-hole® and the Pi-hole logo are trademarks of Pi-hole, LLC.
