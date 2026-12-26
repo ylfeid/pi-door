@@ -55,15 +55,13 @@ func lines(_ menu: NSMenu) -> [String] {
         if case .disabled(let u?) = try await c.setBlocking(false, seconds: 60) {
             check("v5 off with timer", u.timeIntervalSinceNow > 50)
         } else { check("v5 off with timer", false) }
+        if case .disabled(let u?) = try await c.blocking() {
+            check("v5 keeps the end time on the next poll", u.timeIntervalSinceNow > 50)
+        } else { check("v5 keeps the end time on the next poll", false) }
         check("v5 on", try await c.setBlocking(true, seconds: nil) == .enabled)
         do { _ = try await PiholeClient(config: v5, password: "x").blocking(); check("v5 bad token", false) }
         catch { check("v5 bad token -> \(error.localizedDescription)", true) }
     } catch { check("v5 flow: \(error)", false) }
-
-    func iface(_ name: String, _ ip: String) -> [String: Any] { ["name": name, "addresses": [["address": ip]]] }
-    check("tailscale IP: named interface wins", PiholeClient.findTailscaleIP(in: [iface("wan0", "100.70.0.1"), iface("tailscale0", "100.94.0.1")]) == "100.94.0.1")
-    check("tailscale IP: found by range", PiholeClient.findTailscaleIP(in: [iface("eth0", "10.0.0.2"), iface("utun3", "100.127.0.1")]) == "100.127.0.1")
-    check("tailscale IP: none", PiholeClient.findTailscaleIP(in: [iface("eth0", "100.128.0.1"), iface("lo", "127.0.0.1")]) == nil)
 
     var dead = PiholeConfig(); dead.address = "127.0.0.1:1"
     do { _ = try await PiholeClient(config: dead, password: "").blocking() } catch { print("     unreachable -> \(error.localizedDescription)") }
@@ -165,7 +163,7 @@ MainActor.assumeIsolated {
         menu1.forEach { print("     " + $0) }
         let labels = menu1.map { $0.components(separatedBy: "  …  ")[0] }
         check("menu order", labels[0].hasPrefix("● Status: active") && Array(labels.dropFirst()) == [
-            "────", "IP: 100.100.1.2",
+            "Disable blocking",
             "────", "Total queries", "Queries blocked", "Percentage blocked", "Domains on blocklists",
             "────", "CPU usage", "Memory usage", "Temperature",
             "────", "Settings…", "Quit"])
@@ -186,6 +184,65 @@ MainActor.assumeIsolated {
         row.switchControl.sendAction(row.switchControl.action, to: row.switchControl.target)
         await sleep(1)
         check("switch on -> \(lines(d.menu)[0])", lines(d.menu)[0].hasPrefix("● Status: active"))
+
+        func pauseItem() -> NSMenuItem { d.menu.items.first { $0.title == "Disable blocking" }! }
+        check("pause choices", pauseItem().submenu!.items.map(\.title) == ["5 minutes", "15 minutes", "30 minutes", "1 hour", "", "Custom…"])
+        let before = pauseItem(), itemsBefore = d.menu.items
+        before.submenu!.performActionForItem(at: 1)
+        await sleep(1)
+        check("pause 15 minutes -> \(lines(d.menu)[0])", lines(d.menu)[0].hasPrefix("● Status: inactive — Back on at"))
+        let probe = try! PiholeClient(config: cfg[0], password: "")
+        func remaining() async -> TimeInterval {
+            if case .disabled(let u?) = try? await probe.blocking() { return u.timeIntervalSinceNow }
+            return -1
+        }
+        var left = await remaining()
+        check("server timer is 15 minutes", (880...900).contains(left))
+        check("menu updated in place, so an open submenu stays open", pauseItem() === before && d.menu.items == itemsBefore)
+        pauseItem().submenu!.performActionForItem(at: 3)
+        await sleep(1)
+        left = await remaining()
+        check("pausing again replaces the timer (1 hour)", (3580...3600).contains(left))
+
+        let p = PausePrompt()
+        check("custom: default 15 minutes", p.seconds == 900)
+        p.field.stringValue = "2"; p.unit.selectItem(at: 1)
+        check("custom: 2 hours", p.seconds == 7200)
+        for bad in ["", "0", "-5", "abc", "1.5", "1000"] {
+            p.field.stringValue = bad
+            p.controlTextDidChange(Notification(name: .init("x")))
+            check("custom: rejects '\(bad)'", p.seconds == nil && !p.pauseButton.isEnabled)
+        }
+        p.field.stringValue = "45"; p.unit.selectItem(at: 0)
+        p.controlTextDidChange(Notification(name: .init("x")))
+        check("custom: 45 minutes, button on again", p.seconds == 2700 && p.pauseButton.isEnabled)
+
+        let cancelled = PausePrompt()
+        RunLoop.main.add(Timer(timeInterval: 0.3, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                let esc = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: cancelled.window.windowNumber,
+                                           context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)!
+                check("custom: Esc cancels", cancelled.window.performKeyEquivalent(with: esc))
+            }
+        }, forMode: .common)
+        check("custom: cancelling pauses nothing", cancelled.run() == nil && !cancelled.window.isVisible)
+
+        let press = Timer(timeInterval: 0.7, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                guard let content = NSApp.modalWindow?.contentView else { return check("custom dialog opens", false) }
+                func all(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(all) }
+                let rep = content.bitmapImageRepForCachingDisplay(in: content.bounds)!
+                content.cacheDisplay(in: content.bounds, to: rep)
+                try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out + "/custom.png"))
+                all(content).compactMap { $0 as? NSTextField }.first { $0.isEditable }!.stringValue = "7"
+                all(content).compactMap { $0 as? NSButton }.first { $0.title == "Pause" }!.performClick(nil)
+            }
+        }
+        RunLoop.main.add(press, forMode: .common)
+        pauseItem().submenu!.performActionForItem(at: 5)
+        await sleep(1)
+        left = await remaining()
+        check("custom 7 minutes reaches the server", (400...420).contains(left))
         d.menuDidClose(d.menu)
 
         renderView(NSHostingView(rootView: SettingsView(model: AppModel())), size: NSSize(width: 640, height: 430), to: out + "/settings.png")

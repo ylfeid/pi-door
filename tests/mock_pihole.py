@@ -54,13 +54,6 @@ class H(BaseHTTPRequestHandler):
                 {"name": "nvme", "path": "hwmon0", "temps": [{"name": "Composite", "value": 38.0}]},
                 {"name": "coretemp", "path": "hwmon1", "temps": [{"name": "Package id 0", "value": 52.0}]}],
                 "cpu_temp": None, "unit": "C"}})
-        if self.path == "/api/network/interfaces":
-            return self._send(200, {"interfaces": [
-                {"name": "lo", "addresses": [{"address": "127.0.0.1", "family": "inet"}]},
-                {"name": "eth0", "addresses": [{"address": "192.168.0.123", "local": "192.168.0.123", "family": "inet"}]},
-                {"name": "tailscale0", "addresses": [
-                    {"address": "fd7a:115c:a1e0::1", "family": "inet6"},
-                    {"address": "100.100.1.2", "local": "100.100.1.2", "family": "inet"}]}]})
         if self.path == "/api/info/system":
             return self._send(200, {"system": {"cpu": {"nprocs": 4, "%cpu": 34.0},
                 "memory": {"ram": {"%used": 41.27}}}})

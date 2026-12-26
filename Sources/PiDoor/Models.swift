@@ -43,7 +43,6 @@ struct SystemInfo: Equatable {
     var memoryPercent: Double?
     var temperature: Double?
     var temperatureUnit = "C"
-    var tailscaleIP: String?
 }
 
 struct InstanceStatus {

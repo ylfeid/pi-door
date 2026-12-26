@@ -103,7 +103,10 @@ final class StatusRowView: NSView {
             case .disabled(let until):
                 color = .systemRed
                 title.stringValue = "Status: inactive"
-                detailText = until.map { "Back on at \($0.formatted(date: .omitted, time: .shortened))" }
+                detailText = until.map {
+                    let sameDay = Calendar.current.isDateInToday($0)
+                    return "Back on at \($0.formatted(date: sameDay ? .omitted : .abbreviated, time: .shortened))"
+                }
                 toggle.state = .off
                 toggle.isEnabled = true
             case .unknown:
@@ -131,21 +134,24 @@ final class StatRowView: NSView {
     static let inset: CGFloat = 12
 
     let label: String
-    let value: String
+    var value: String { didSet { showValue() } }
+    private let labelField: NSTextField
+    private let valueField = NSTextField(labelWithString: "")
 
     init(_ label: String, _ value: String) {
         self.label = label
         self.value = value
+        labelField = NSTextField(labelWithString: label)
+        let l = labelField, v = valueField
         let font = NSFont.menuFont(ofSize: 0)
-        let l = NSTextField(labelWithString: label)
         l.font = font
         l.textColor = .labelColor
-        let v = NSTextField(labelWithString: value)
         v.font = .monospacedDigitSystemFont(ofSize: font.pointSize, weight: .regular)
         v.textColor = .labelColor
         v.alignment = .right
-        let width = Self.inset + l.fittingSize.width + 24 + v.fittingSize.width + Self.inset
-        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 22))
+        super.init(frame: NSRect(x: 0, y: 0, width: 0, height: 22))
+        showValue()
+        setFrameSize(NSSize(width: neededWidth, height: 22))
         autoresizingMask = [.width]
         for f in [l, v] {
             f.translatesAutoresizingMaskIntoConstraints = false
@@ -160,7 +166,18 @@ final class StatRowView: NSView {
         ])
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
-        setAccessibilityLabel(value.isEmpty ? label : "\(label): \(value)")
+    }
+
+    private func showValue() {
+        valueField.stringValue = value
+        setAccessibilityLabel("\(label): \(value)")
+    }
+
+    var neededWidth: CGFloat {
+        let valueWidth = value == "—"
+            ? (1_000_000.formatted() as NSString).size(withAttributes: [.font: valueField.font!]).width.rounded(.up)
+            : valueField.fittingSize.width
+        return Self.inset + labelField.fittingSize.width + 24 + valueWidth + Self.inset
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -181,7 +198,7 @@ final class ActionItem: NSMenuItem {
 }
 
 extension NSMenuItem {
-    static func stat(_ label: String, _ value: String = "") -> NSMenuItem {
+    static func stat(_ label: String, _ value: String) -> NSMenuItem {
         let item = NSMenuItem()
         item.view = StatRowView(label, value)
         return item

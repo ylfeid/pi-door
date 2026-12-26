@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private var statusItem: NSStatusItem!
     let menu = NSMenu()
     private(set) var rowViews: [UUID: StatusRowView] = [:]
+    private var pauseItems: [UUID: NSMenuItem] = [:]
+    private var statItems: [UUID: [NSMenuItem]] = [:]
     private var menuOpen = false
     private var settingsWindow: NSWindow?
     private var iconState: Aggregate?
@@ -53,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     private func statusChanged() {
         updateIcon()
-        if menuOpen { rebuildMenu() }
+        if menuOpen { updateMenu() }
     }
 
     private func updateIcon() {
@@ -74,8 +76,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         menuOpen = false
     }
 
+    private func updateMenu() {
+        guard Set(statItems.keys) == Set(model.configs.map(\.id)) else { return rebuildMenu() }
+        for c in model.configs {
+            let s = model.statuses[c.id]
+            rowViews[c.id]?.configure(s)
+            if let pause = pauseItems[c.id], pause.isEnabled != canPause(s) { pause.isEnabled.toggle() }
+            let rows = (statItems[c.id] ?? []).compactMap { $0.view as? StatRowView }
+            for (row, stat) in zip(rows, stats(s)) where row.value != stat.1 { row.value = stat.1 }
+            if rows.contains(where: { $0.neededWidth > $0.frame.width }),
+               !pauseItems.values.contains(where: { $0 === menu.highlightedItem }) {
+                return rebuildMenu()
+            }
+        }
+    }
+
     private func rebuildMenu() {
         menu.removeAllItems()
+        pauseItems = [:]
+        statItems = [:]
 
         if model.configs.isEmpty {
             menu.addItem(.label("No Pi-hole set up yet"))
@@ -113,21 +132,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         rowItem.view = row
         menu.addItem(rowItem)
 
+        let pause = NSMenuItem(title: "Disable blocking", action: nil, keyEquivalent: "")
+        pause.submenu = pauseMenu(for: c.id)
+        pause.isEnabled = canPause(s)
+        pauseItems[c.id] = pause
+        menu.addItem(pause)
+
+        let items = stats(s).map { NSMenuItem.stat($0.0, $0.1) }
+        statItems[c.id] = items
+        menu.addItem(.separator())
+        items.prefix(4).forEach(menu.addItem)
+        menu.addItem(.separator())
+        items.dropFirst(4).forEach(menu.addItem)
+    }
+
+    private func stats(_ s: InstanceStatus?) -> [(String, String)] {
         let sum = s?.error == nil ? s?.summary : nil
         let sys = s?.error == nil ? s?.system : nil
-        menu.addItem(.separator())
-        menu.addItem(.stat("IP: \(sys?.tailscaleIP ?? "—")"))
+        return [
+            ("Total queries", sum.map { $0.queries.formatted() } ?? "—"),
+            ("Queries blocked", sum.map { $0.blocked.formatted() } ?? "—"),
+            ("Percentage blocked", sum.map { percent($0.percentBlocked) } ?? "—"),
+            ("Domains on blocklists", sum.map { $0.domainsOnList.formatted() } ?? "—"),
+            ("CPU usage", sys?.cpuPercent.map(percent) ?? "—"),
+            ("Memory usage", sys?.memoryPercent.map(percent) ?? "—"),
+            ("Temperature", sys.flatMap(temperature) ?? "—"),
+        ]
+    }
 
-        menu.addItem(.separator())
-        menu.addItem(.stat("Total queries", sum.map { $0.queries.formatted() } ?? "—"))
-        menu.addItem(.stat("Queries blocked", sum.map { $0.blocked.formatted() } ?? "—"))
-        menu.addItem(.stat("Percentage blocked", sum.map { percent($0.percentBlocked) } ?? "—"))
-        menu.addItem(.stat("Domains on blocklists", sum.map { $0.domainsOnList.formatted() } ?? "—"))
+    private func canPause(_ s: InstanceStatus?) -> Bool {
+        guard let s, s.error == nil else { return false }
+        switch s.blocking {
+        case .enabled, .disabled: return true
+        default: return false
+        }
+    }
 
-        menu.addItem(.separator())
-        menu.addItem(.stat("CPU usage", sys?.cpuPercent.map(percent) ?? "—"))
-        menu.addItem(.stat("Memory usage", sys?.memoryPercent.map(percent) ?? "—"))
-        menu.addItem(.stat("Temperature", sys.flatMap(temperature) ?? "—"))
+    private func pauseMenu(for id: UUID) -> NSMenu {
+        let sub = NSMenu()
+        sub.autoenablesItems = false
+        for (title, minutes) in [("5 minutes", 5), ("15 minutes", 15), ("30 minutes", 30), ("1 hour", 60)] {
+            sub.addItem(ActionItem(title) { [weak self] in
+                self?.model.setBlocking(false, seconds: minutes * 60, ids: [id])
+            })
+        }
+        sub.addItem(.separator())
+        sub.addItem(ActionItem("Custom…") { [weak self] in
+            guard let secs = PausePrompt().run() else { return }
+            self?.model.setBlocking(false, seconds: secs, ids: [id])
+        })
+        return sub
     }
 
     private func percent(_ v: Double) -> String {
