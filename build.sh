@@ -2,16 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION="1.0.0"
+VERSION="1.1.0"
 BUILD="$(date +%Y%m%d%H%M)"
 APP="build/Pi-door.app"
-
-if [ ! -f Resources/AppIcon.icns ]; then
-    echo "Rendering app icon…"
-    tmp="$(mktemp -d)/AppIcon.iconset"
-    swift tools/make-icon.swift Resources/pihole-logo.svg "$tmp"
-    iconutil -c icns "$tmp" -o Resources/AppIcon.icns
-fi
 
 FLAGS=(-c release)
 if [ "${1:-}" = "--release" ]; then
@@ -25,7 +18,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Pi-door"
 strip -x "$APP/Contents/MacOS/Pi-door"
-cp Resources/AppIcon.icns Resources/pihole-logo.svg "$APP/Contents/Resources/"
+cp Resources/AppIcon.icns Resources/Assets.car Resources/pihole-logo.svg Resources/pihole-logo-LICENSE.txt LICENSE "$APP/Contents/Resources/"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" Resources/Info.plist > "$APP/Contents/Info.plist"
 
 IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \

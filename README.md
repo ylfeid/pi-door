@@ -2,15 +2,24 @@
 
 A tiny macOS menu bar app for your Pi-hole.
 
-<img src="docs/menu.png" width="300" alt="Pi-door menu: status with on/off switch, query stats, CPU, memory and temperature">
+<img src="docs/menu.png" width="300" alt="Pi-door menu: status with on/off switch, disable blocking, query stats, CPU, memory and temperature">
 
 - Total queries, queries blocked, percentage blocked, domains on blocklists
 - The Pi-hole device's CPU usage, memory usage and temperature (v6)
-- The Pi-hole server's Tailscale IP address (v6)
+- Disable blocking for 5, 15 or 30 minutes, 1 hour, or a custom time
 - One or more Pi-holes (Pi-hole v6, and v5's legacy API)
 - Passwords stay in your keychain. v6 logs in once and reuses the session, and logs out on quit
 
 Not affiliated with the Pi-hole project. Inspired by [Phi](https://github.com/ziyagenc/phi) for GNOME.
+
+## Install
+
+Requires macOS 14 or later, on Apple silicon or Intel.
+
+1. Download the latest version from [Releases](https://github.com/ylfeid/pi-door/releases/latest), unzip it and move **Pi-door** to Applications.
+2. Open it. The app isn't notarized by Apple, so macOS blocks it the first time. Go to
+   **System Settings → Privacy & Security** and click **Open Anyway**.
+3. Add your Pi-hole's address and password in the Settings window, and allow local network access if macOS asks.
 
 ## Build
 
@@ -54,7 +63,18 @@ Runs the API client and the menu against local mock Pi-holes.
 | `Sources/PiDoor/AppModel.swift` | Settings, polling, status |
 | `Sources/PiDoor/AppDelegate.swift` | Menu bar item, menu, Settings window |
 | `Sources/PiDoor/MenuViews.swift` | Menu bar icon, status row with switch, menu rows |
+| `Sources/PiDoor/PausePrompt.swift` | Custom pause time dialog |
 | `Sources/PiDoor/SettingsView.swift` | Settings UI (SwiftUI) |
 | `Sources/PiDoor/Keychain.swift` | Password storage |
-| `tools/make-icon.swift` | Renders the app icon |
-| `Resources/pihole-logo.svg` | Pi-hole's black-and-white logo, from the Pi-hole web interface |
+| `Resources/AppIcon.icon` | App icon layers; opens in Icon Composer |
+| `tools/make-icon.sh` | Redraws and compiles the app icon |
+| `Resources/pihole-logo.svg` | Pi-hole's logo, shown in the menu bar (see License) |
+
+## License
+
+Copyright © 2026 ylfeid. Pi-door is free software under the [GNU General Public License v3.0](LICENSE).
+
+The exception is `Resources/pihole-logo.svg`, which isn't covered by it. That's `img/logo-bw.svg` from the
+[Pi-hole web interface](https://github.com/pi-hole/web), © Pi-hole, LLC, unmodified and under the
+[EUPL](Resources/pihole-logo-LICENSE.txt). Pi-door uses it only to show the status of your Pi-hole.
+Pi-hole® and the Pi-hole logo are trademarks of Pi-hole, LLC.
