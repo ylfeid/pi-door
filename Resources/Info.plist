@@ -34,6 +34,6 @@
     <key>NSLocalNetworkUsageDescription</key>
     <string>Pi-door connects to your Pi-hole on your local network to show its status.</string>
     <key>NSHumanReadableCopyright</key>
-    <string>Copyright © 2026 Kron Kastrati. Licensed under GPL-3.0. Not affiliated with the Pi-hole project.</string>
+    <string>© 2026 Kron Kastrati</string>
 </dict>
 </plist>
